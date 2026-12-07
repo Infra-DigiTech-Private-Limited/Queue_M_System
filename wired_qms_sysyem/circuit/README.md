@@ -4,7 +4,7 @@
 |---|---|---|
 | 00 | [System overview](00-system-overview.svg) — server, switch, calling unit, LED display, door display | all |
 | 01 | [Calling unit](01-calling-unit.svg) — STM32F103 + W5500 + 16×2 LCD + 4×3 keypad | `stm32_calling_unit`, `stm32_callingunt2_code` (same wiring) |
-| 02 | [LED token display](02-led-display.svg) — STM32F103 + W5500 + 4-digit 7-segment | `wire_led_display` |
+| 02 | [LED token display](02-led-display.svg) — STM32F103 + W5500 + segment drivers (7 × BC547) + digit drivers (ULN2803 → 4 × BC557) + 4-digit 7-segment | `wire_led_display` |
 | 03 | [Door display](03-door-display.svg) — UNO + W5500 → display UNO over serial | `door_display_w550_network` |
 
 ![Overview](00-system-overview.svg)
