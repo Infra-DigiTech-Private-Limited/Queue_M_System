@@ -738,14 +738,27 @@ def render(fn):
     r = Bold(); fn(r); return r.done()
 
 
+def write_pdf(path, svgs):
+    """One page per diagram (needs: pip install cairosvg pypdf)."""
+    import io, cairosvg
+    from pypdf import PdfWriter, PdfReader
+    w = PdfWriter()
+    for svg in svgs:
+        for pg in PdfReader(io.BytesIO(cairosvg.svg2pdf(bytestring=svg.replace("⇄", "↔").encode("utf-8")))).pages:
+            w.add_page(pg)
+    with open(path, "wb") as f:
+        w.write(f)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
-    jobs = {"wired_qms_sysyem/circuit": [("00-system-overview", wired_overview), ("01-calling-unit", wired_calling_unit),
-                                         ("02-led-display", wired_led_display), ("03-door-display", wired_door_display)],
-            "LED_QMS/circuit": [("00-system-overview", led_overview), ("01-calling-unit", led_calling_unit),
-                                ("02-display-unit", led_display_unit)]}
-    for d, items in jobs.items():
-        os.makedirs(os.path.join(out, d), exist_ok=True)
-        for name, fn in items:
-            open(os.path.join(out, d, name + ".svg"), "w").write(fn(Bold()) if fn in (wired_overview, led_overview) else render(fn))
+    wired = [("00-system-overview", wired_overview), ("01-calling-unit", wired_calling_unit),
+             ("02-led-display", wired_led_display), ("03-door-display", wired_door_display)]
+    d = os.path.join(out, "wired_qms_sysyem/circuit"); os.makedirs(d, exist_ok=True)
+    for name, fn in wired:
+        open(os.path.join(d, name + ".svg"), "w").write(fn(Bold()) if fn is wired_overview else render(fn))
+    # LED QMS: one PDF, a page per diagram (overview, calling unit, token display)
+    d = os.path.join(out, "LED_QMS/circuit"); os.makedirs(d, exist_ok=True)
+    write_pdf(os.path.join(d, "LED_QMS_Circuit_Diagram.pdf"),
+              [led_overview(Bold()), render(led_calling_unit), render(led_display_unit)])
     print("ok")
