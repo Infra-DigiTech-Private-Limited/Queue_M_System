@@ -526,51 +526,173 @@ def led_calling_unit(r):
     ], [("Power", "pwr"), ("GND", "gnd"), ("LCD", "lcd"), ("STM ⇄ ESP serial", "ser"), ("Keypad", "key")], y=760)
 
 
+def bjt_l(r, cx, cy, ref, val, pnp=False):
+    """Transistor with the base on the RIGHT. Leads end at (cx-8, cy-22) top and (cx-8, cy+22) bottom.
+    NPN: collector top, emitter bottom.  PNP: emitter top, collector bottom."""
+    k = "#263238"
+    r.a(f'<circle cx="{cx}" cy="{cy}" r="17" fill="#fff" stroke="{k}" stroke-width="2.6"/>')
+    r.a(f'<line x1="{cx+6}" y1="{cy-11}" x2="{cx+6}" y2="{cy+11}" stroke="{k}" stroke-width="3.6"/>')
+    r.a(f'<line x1="{cx+6}" y1="{cy}" x2="{cx+22}" y2="{cy}" stroke="{k}" stroke-width="2.6"/>')
+    r.a(f'<polyline points="{cx+6},{cy-5} {cx-8},{cy-14} {cx-8},{cy-22}" fill="none" stroke="{k}" stroke-width="2.6"/>')
+    r.a(f'<polyline points="{cx+6},{cy+5} {cx-8},{cy+14} {cx-8},{cy+22}" fill="none" stroke="{k}" stroke-width="2.6"/>')
+    if pnp:   # arrow on the top (emitter) lead, pointing in
+        r.a(f'<polygon points="{cx+6},{cy-5} {cx-3},{cy-6} {cx+1},{cy-12}" fill="{k}"/>')
+    else:     # arrow on the bottom (emitter) lead, pointing out
+        r.a(f'<polygon points="{cx-8},{cy+14} {cx+1},{cy+13} {cx-3},{cy+7}" fill="{k}"/>')
+    r.t(cx-26, cy-1, ref, 12, "end", "bold", "#263238")
+    r.t(cx-26, cy+13, val, 11, "end", c="#455a64")
+
+
+def res_v(r, x, y1, y2, ref, val, net="pwr"):
+    c = NET[net]
+    r.a(f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2}" stroke="{c}" stroke-width="3"/>')
+    m = (y1 + y2) / 2
+    r.a(f'<rect x="{x-7}" y="{m-13}" width="14" height="26" rx="2" fill="#fff" stroke="{c}" stroke-width="2.6"/>')
+    r.t(x+12, m+5, f"{ref} {val}", 11, "start", "bold")
+
+
+def rail(r, x, y, label):        # small power bar with the label on its right
+    c = NET["pwr"]
+    r.a(f'<line x1="{x-10}" y1="{y}" x2="{x+10}" y2="{y}" stroke="{c}" stroke-width="3.4"/>')
+    r.t(x+14, y+5, label, 12, "start", "bold", c)
+
+
+def gnd_s(r, x, y):              # compact ground
+    c = NET["gnd"]
+    r.a(f'<line x1="{x}" y1="{y}" x2="{x}" y2="{y+6}" stroke="{c}" stroke-width="3"/>')
+    for k, hw in enumerate((10, 6, 2)):
+        r.a(f'<line x1="{x-hw}" y1="{y+6+k*5}" x2="{x+hw}" y2="{y+6+k*5}" stroke="{c}" stroke-width="3"/>')
+
+
 def led_display_unit(r):
-    r.W, r.H = 1600, 1200
-    r.frame("LED QMS — TOKEN DISPLAY (ESP8266 Wi-Fi  ⇄  STM32 central_wifi → 8 digits)",
+    r.W, r.H = 1960, 1960
+    r.frame("LED QMS — TOKEN DISPLAY (ESP8266 Wi-Fi  ⇄  STM32 central_wifi → drivers → 8 digits)",
             "1_Main_Display_ESP (.200) or 2_Parallel_Display_ESP (.201)  +  New Dis STM 18-12-25/central_wifi", 0, 0, "")
+    PT = 80
     L = [P("PB12", "SEG A"), P("PB13", "SEG B"), P("PB14", "SEG C"), P("PB15", "SEG D"), P("PA8", "SEG E"),
          P("PA11", "SEG F"), P("PA12", "SEG G"), P("PA0", "DIGIT 1"), P("PA15", "DIGIT 2"), P("PB3", "DIGIT 3"),
          P("PB4", "DIGIT 4"), P("PB6", "DIGIT 5"), P("PB7", "DIGIT 6"), P("PB1", "DIGIT 7"), P("PC13", "DIGIT 8"),
          None, ("24", "3V3"), ("23", "GND")]
     R = [P("PC14", "SoftSerial RX"), P("PC15", "SoftSerial TX"), None, P("PA9", "USART1 TX"), P("PA10", "USART1 RX")]
-    s = stm(r, 720, 160, L, R, extra="TIM2 1 kHz multiplex · LQFP48 pin numbers")
-    d = seg_display(r, 300, 160, 8, title="7-segment display (2 × 4)", extra="2 lines: counter + 3-digit token")
-    for c in "ABCDEFG":
-        src = [p for p in s if p.endswith(f"SEG {c}")][0]; con(r, f"SEG {c}", src, "seg", d, s)
-    for i in range(1, 9):
-        src = [p for p in s if p.endswith(f"DIGIT {i}")][0]; con(r, f"DIGIT {i}", src, "dig", d, s)
+    s = r.sym(1030, 160, 270, "U1", "STM32F103C8T6 (Blue Pill)", L, R, "mcu", pitch=PT,
+              extra="TIM2 1 kHz multiplex · LQFP48 pin numbers")
     pw(r, s, "3V3", "+3V3"); pw(r, s, "GND", "GND")
-    e = r.sym(1250, 160, 210, "U2", "ESP8266 display (Wi-Fi)", [("", "TX0 / GPIO1"), ("", "RX0 / GPIO3")],
-              [("", "3V3"), ("", "EN"), ("", "GND")], "gps", nums=False, extra="static IP .200 main / .201 parallel")
+
+    # ---------------- display (common anode, 12 V digits) ----------------
+    segY = [s[f"{p} · SEG {c}"][1] for p, c in zip(("PB12", "PB13", "PB14", "PB15", "PA8", "PA11", "PA12"), "ABCDEFG")]
+    digPins = ("PA0", "PA15", "PB3", "PB4", "PB6", "PB7", "PB1", "PC13")
+    digY = [s[f"{p} · DIGIT {i+1}"][1] for i, p in enumerate(digPins)]
+    DX1, DX2 = 40, 280
+    DY1, DY2 = segY[0] - 30 - 70, digY[-1] + 30 + 50
+    c, f = CLS["conn"], TINT["conn"]
+    r.a(f'<rect x="{DX1}" y="{DY1-26}" width="{DX2-DX1}" height="{DY2-DY1+26}" rx="10" fill="{f}" stroke="{c}" stroke-width="3.5"/>')
+    r.a(f'<path d="M{DX1+1.75},{DY1+6} V{DY1-16} Q{DX1+1.75},{DY1-24.25} {DX1+10},{DY1-24.25} H{DX2-10} '
+        f'Q{DX2-1.75},{DY1-24.25} {DX2-1.75},{DY1-16} V{DY1+6} Z" fill="{c}"/>')
+    r.t((DX1+DX2)/2, DY1-5, "7-segment display (2 × 4)", 14, "middle", "bold", "#fff")
+    r.t(DX1+14, DY1+26, "common anode · 12 V digits", 12, c="#455a64", italic=True)
+    r.t(DX2, DY2+18, "DS1", 12, "end", "bold", c)
+    r.t(DX1, DY2+18, "2 lines: counter + 3-digit token", 12, c="#455a64", italic=True)
+    for i in range(4):
+        gx, gy = DX1 + 22 + i * 26, DY1 + 44
+        for (x1, y1, x2, y2) in ((4, 0, 16, 0), (18, 2, 18, 16), (18, 20, 18, 34), (4, 36, 16, 36), (2, 20, 2, 34),
+                                 (2, 2, 2, 16), (4, 18, 16, 18)):
+            r.a(f'<line x1="{gx+x1}" y1="{gy+y1}" x2="{gx+x2}" y2="{gy+y2}" stroke="{NET["seg"]}" stroke-width="3.5" stroke-linecap="round"/>')
+
+    def dpin(y, name):
+        r.a(f'<line x1="{DX2}" y1="{y}" x2="{DX2+30}" y2="{y}" stroke="#263238" stroke-width="3"/>')
+        r.t(DX2-9, y+5, name, 13, "end", "bold")
+
+    # ---------------- segment drivers: pin → 4.7k pull-up → 10k → BC547 → 1k → segment ----------------
+    for i, (y, ch) in enumerate(zip(segY, "ABCDEFG")):
+        xs = s[[p for p in s if p.endswith(f"SEG {ch}")][0]][0]       # 1000
+        r.wire([(xs, y), (930, y)], "seg")
+        r.junction(965, y, "seg")
+        res_v(r, 965, y, y - 46, f"R{1+i}", "4.7k")
+        rail(r, 965, y - 46, "+3V3")
+        r.res(870, y, f"R{8+i}", "10k")
+        bjt_l(r, 830, y, f"Q{1+i}", "BC547")
+        r.wire([(852, y), (870, y)], "seg")
+        gnd_s(r, 822, y + 22)
+        yd = y - 30
+        r.wire([(822, y - 22), (822, yd), (700, yd)], "seg")
+        r.res(640, yd, f"R{15+i}", "1k")
+        r.wire([(640, yd), (DX2 + 30, yd)], "seg")
+        dpin(yd, f"SEG {ch}")
+
+    # ---------------- digit drivers: pin → ULN2803 → 4.7k → BC557 (emitter +12 V) → digit anode ----------------
+    UX1, UX2 = 864, 976
+    UY1, UY2 = digY[0] - 40, digY[-1] + 40
+    r.a(f'<rect x="{UX1}" y="{UY1}" width="{UX2-UX1}" height="{UY2-UY1}" rx="8" fill="#fffde7" stroke="#455a64" stroke-width="3"/>')
+    mx, my = (UX1+UX2)/2, (UY1+UY2)/2
+    r.a(f'<text x="{mx}" y="{my}" font-size="16" font-weight="bold" text-anchor="middle" fill="#263238" '
+        f'transform="rotate(-90 {mx} {my})">ULN2803  (U4)</text>')
+    # COM (pin 10) → +12 V,  GND (pin 9)
+    r.wire([(UX1+70, UY1), (UX1+70, UY1-16)], "pwr"); rail(r, UX1+70, UY1-16, "+12V")
+    r.t(UX1+70, UY1+15, "COM 10", 10, "middle", "bold", "#c62828")
+    r.t(UX1+40, UY2-7, "GND 9", 10, "middle", "bold", "#111")
+    r.wire([(UX1+40, UY2), (UX1+40, UY2+8)], "gnd"); gnd_s(r, UX1+40, UY2+8)
+    for i, y in enumerate(digY):
+        n = i + 1
+        xs = s[[p for p in s if p.endswith(f"DIGIT {n}")][0]][0]
+        r.wire([(xs, y), (UX2, y)], "dig")
+        r.t(UX2-6, y+4, f"IN{n}", 10, "end", "bold", NET["dig"]); r.t(UX2+6, y-6, str(n), 9, "start", "bold", "#78909c")
+        r.t(UX1+6, y+4, f"OUT{n}", 10, "start", "bold", NET["dig"]); r.t(UX1-6, y-6, str(19-n), 9, "end", "bold", "#78909c")
+        r.wire([(UX1, y), (850, y)], "dig")
+        r.res(790, y, f"R{22+i}", "4.7k")
+        bjt_l(r, 740, y, f"Q{8+i}", "BC557", pnp=True)
+        r.wire([(762, y), (790, y)], "dig")
+        r.wire([(732, y - 22), (732, y - 30)], "pwr"); rail(r, 732, y - 30, "+12V")
+        yd = y + 30
+        r.wire([(732, y + 22), (732, yd), (DX2 + 30, yd)], "dig")
+        dpin(yd, f"DIGIT {n}")
+
+    # ---------------- ESP8266 ----------------
+    e = r.sym(1580, 160, 210, "U2", "ESP8266 display (Wi-Fi)", [("", "TX0 / GPIO1"), ("", "RX0 / GPIO3")],
+              [("", "3V3"), ("", "EN"), ("", "GND")], "gps", nums=False, pitch=PT, extra="static IP .200 main / .201 parallel")
     con(r, "PC14 · SoftSerial RX", "TX0 / GPIO1", "ser", s, e); con(r, "PC15 · SoftSerial TX", "RX0 / GPIO3", "ser", s, e)
     mid = (s["PC14 · SoftSerial RX"][0] + e["TX0 / GPIO1"][0]) / 2
-    r.t(mid, s["PC14 · SoftSerial RX"][1]-6, "← (DISPtoken|counter) (SETDATE…) (RESET)", 10, "middle", "bold", NET["ser"])
-    r.t(mid, s["PC15 · SoftSerial TX"][1]+18, "(DATE…) →   9600", 10, "middle", "bold", NET["ser"])
+    r.t(mid, s["PC14 · SoftSerial RX"][1]-8, "← (DISPtoken|counter) (SETDATE…) (RESET)", 10, "middle", "bold", NET["ser"])
+    r.t(mid, s["PC15 · SoftSerial TX"][1]+20, "(DATE…) →   9600", 10, "middle", "bold", NET["ser"])
     x3, y3 = e["3V3"]; xe, ye = e["EN"]
     r.wire([(x3, y3), (x3+20, y3), (x3+20, ye), (xe, ye)], "pwr"); r.junction(x3+20, y3, "pwr")
     r.wire([(x3+20, y3), (x3+45, y3)], "pwr"); r.power(x3+45, y3, "+3V3")
     pw(r, e, "GND", "GND", 30)
     x, y = s["PA9 · USART1 TX"]; r.wire([(x, y), (x+40, y)], "ser"); r.glabel(x+40, y, "AUX TX (AN… out)", "right", "ser")
     x, y = s["PA10 · USART1 RX"]; r.wire([(x, y), (x+40, y)], "ser"); r.glabel(x+40, y, "AUX RX (DISP… in)", "right", "ser")
-    rt = r.sym(1250, 380, 170, "U3", "DS1307 RTC", [("", "VCC"), ("", "GND"), ("", "SCL"), ("", "SDA")], [], "passive",
-               nums=False, extra="I²C 0x68 (Wire)")
+
+    # ---------------- DS1307 ----------------
+    rt = r.sym(1580, 760, 170, "U3", "DS1307 RTC", [("", "VCC"), ("", "GND"), ("", "SCL"), ("", "SDA")], [], "passive",
+               nums=False, pitch=40, extra="I²C 0x68 (Wire)")
     for n, lab_ in (("SCL", "PB6 · I2C1 SCL"), ("SDA", "PB7 · I2C1 SDA")):
         x, y = rt[n]; r.wire([(x, y), (x-40, y)], "i2c"); r.glabel(x-40, y, lab_, "left", "i2c")
     pw(r, rt, "VCC", "+5V"); pw(r, rt, "GND", "GND")
     # warning
-    wx, wy = 1180, 590
-    r.a(f'<rect x="{wx}" y="{wy}" width="360" height="104" rx="10" fill="#ffebee" stroke="#c62828" stroke-width="3"/>')
+    wx, wy = 1490, 1020
+    r.a(f'<rect x="{wx}" y="{wy}" width="400" height="104" rx="10" fill="#ffebee" stroke="#c62828" stroke-width="3"/>')
     for k, t in enumerate(["CHECK: Wire (DS1307) uses PB6 / PB7 by", "default on the Blue Pill, but the display",
                            "also drives DIGIT 5 / 6 on PB6 / PB7.", "Move the RTC to I2C2 (PB10/PB11) or the digits."]):
         r.t(wx+16, wy+26+k*21, t, 13, "start", "bold" if k == 0 else "normal", "#b71c1c")
+    # driver summary
+    bx, by = 1490, 1180
+    r.a(f'<rect x="{bx}" y="{by}" width="400" height="230" rx="10" fill="#f5f5f5" stroke="#455a64" stroke-width="2.5"/>')
+    for k, t in enumerate(["DRIVERS (same as the countdown timer)",
+                           "Segments ×7: pin → 4.7k pull-up to 3.3 V",
+                           "  → 10k → BC547 base, emitter GND,",
+                           "  collector → 1k → segment cathode.",
+                           "Digits ×8: pin → ULN2803 IN → OUT",
+                           "  → 4.7k → BC557 base, emitter +12 V,",
+                           "  collector → digit common anode.",
+                           "ULN2803 COM (10) → +12 V, GND (9) → GND.",
+                           "Pin HIGH = segment on, pin HIGH = digit on",
+                           "(firmware unchanged)."]):
+        r.t(bx+16, by+26+k*21, t, 13, "start", "bold" if k == 0 else "normal", "#263238")
+
     legend_notes(r, [
         "ESP8266 runs the Wi-Fi server (callers connect to it) and sends (DISPtoken|counter) to the STM32 on PC14, 9600.",
         "STM32 shows the last 2 calls: 2 lines × (1 counter digit + 3 token digits) = DIGIT 1–8, multiplexed at 1 kHz.",
         "USART1 (PA9/PA10): extra port — sends AN… announcement lines out, also accepts DISP… in.",
         "POS printer variant: main display ESP prints tickets to 192.168.0.100:9100; parallel display mirrors (.201).",
-        "Set WIFI_SSID / WIFI_PASS in the ESP sketch. Large digits need drivers on the display board. Power not shown.",
+        "+12 V = display supply (BC557 emitters, ULN2803 COM); join its GND with the Blue Pill GND. Supplies not drawn.",
     ], [("Power", "pwr"), ("GND", "gnd"), ("Segments", "seg"), ("Digits", "dig"), ("Serial", "ser"), ("I²C RTC", "i2c")], y=r.H-210)
 
 
