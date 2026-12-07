@@ -2,6 +2,8 @@
 
 Printerless version of the LED Queue Management System: a main LED token display mirrored to a parallel display, with Wi-Fi and STM32 calling units. No POS printer is used.
 
+**Circuit diagrams** (shared by both LED QMS variants): [../circuit/](../circuit/)
+
 ## Modules
 
 | Folder | Board | Role | Static IP |

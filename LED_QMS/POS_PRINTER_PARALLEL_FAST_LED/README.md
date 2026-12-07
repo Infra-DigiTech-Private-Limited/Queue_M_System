@@ -2,6 +2,8 @@
 
 Firmware for the LED-based Queue Management System: a main LED token display that talks to a network POS printer, a parallel (mirror) display, and calling units.
 
+**Circuit diagrams** (shared by both LED QMS variants): [../circuit/](../circuit/)
+
 ## Modules
 
 | Folder | Board | Role | Static IP |

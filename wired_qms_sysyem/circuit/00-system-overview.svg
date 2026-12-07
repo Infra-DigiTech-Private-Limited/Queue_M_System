@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Arial, Helvetica, sans-serif">
+<rect width="1600" height="1000" fill="#ffffff"/>
+<rect x="0" y="0" width="1600" height="80" fill="#0d47a1"/>
+<text x="800.0" y="37" font-size="25" text-anchor="middle" font-weight="bold" fill="#fff">WIRED QMS (Ethernet / W5500) — system overview</text>
+<text x="800.0" y="63" font-size="14" text-anchor="middle" font-weight="normal" fill="#bbdefb">Calling units and displays talk HTTP to the QMS server · static IPs · one DEVICE_NAME per counter</text>
+<rect x="620" y="120" width="360" height="200" rx="12" fill="#f3e5f5" stroke="#9c27b0" stroke-width="3.5"/>
+<rect x="620" y="120" width="360" height="34" rx="12" fill="#9c27b0"/><rect x="620" y="140" width="360" height="14" fill="#9c27b0"/>
+<text x="800.0" y="143" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff">QMS SERVER</text>
+<rect x="636" y="168" width="328" height="36" rx="6" fill="#fff" stroke="#9c27b0" stroke-width="2.5"/>
+<text x="800.0" y="191" font-size="13" text-anchor="middle" font-weight="bold" fill="#9c27b0">Raspberry Pi · 192.168.0.180:8001</text>
+<rect x="636" y="212" width="328" height="36" rx="6" fill="#fff" stroke="#9c27b0" stroke-width="2.5"/>
+<text x="800.0" y="235" font-size="13" text-anchor="middle" font-weight="bold" fill="#9c27b0">token printer · TV display</text>
+<rect x="650" y="400" width="300" height="110" rx="12" fill="#eceff1" stroke="#455a64" stroke-width="3.5"/>
+<rect x="650" y="400" width="300" height="34" rx="12" fill="#455a64"/><rect x="650" y="420" width="300" height="14" fill="#455a64"/>
+<text x="800.0" y="423" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff">ETHERNET SWITCH</text>
+<rect x="666" y="448" width="268" height="36" rx="6" fill="#fff" stroke="#455a64" stroke-width="2.5"/>
+<text x="800.0" y="471" font-size="13" text-anchor="middle" font-weight="bold" fill="#455a64">gateway / DNS 192.168.0.1</text>
+<polyline points="800,400 800,320" fill="none" stroke="#1e5bff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="800,320 793,332 807,332" fill="#1e5bff"/>
+<polygon points="800,400 793,388 807,388" fill="#1e5bff"/>
+<rect x="70" y="620" width="420" height="250" rx="12" fill="#e3f2fd" stroke="#0d47a1" stroke-width="3.5"/>
+<rect x="70" y="620" width="420" height="34" rx="12" fill="#0d47a1"/><rect x="70" y="640" width="420" height="14" fill="#0d47a1"/>
+<text x="280.0" y="643" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff">CALLING UNIT · cu1 · .201</text>
+<rect x="86" y="668" width="388" height="36" rx="6" fill="#fff" stroke="#0d47a1" stroke-width="2.5"/>
+<text x="280.0" y="691" font-size="13" text-anchor="middle" font-weight="bold" fill="#0d47a1">STM32 + W5500</text>
+<rect x="86" y="712" width="388" height="36" rx="6" fill="#fff" stroke="#0d47a1" stroke-width="2.5"/>
+<text x="280.0" y="735" font-size="13" text-anchor="middle" font-weight="bold" fill="#0d47a1">4×3 keypad + 16×2 LCD</text>
+<rect x="86" y="756" width="388" height="36" rx="6" fill="#fff" stroke="#0d47a1" stroke-width="2.5"/>
+<text x="280.0" y="779" font-size="13" text-anchor="middle" font-weight="bold" fill="#0d47a1">POST nextCall / randomCall / repeatCall</text>
+<text x="280.0" y="890" font-size="12" text-anchor="middle" font-weight="normal" fill="#455a64" font-style="italic">01-calling-unit</text>
+<rect x="590" y="620" width="420" height="250" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="3.5"/>
+<rect x="590" y="620" width="420" height="34" rx="12" fill="#6a1b9a"/><rect x="590" y="640" width="420" height="14" fill="#6a1b9a"/>
+<text x="800.0" y="643" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff">LED DISPLAY · cu1 · .230</text>
+<rect x="606" y="668" width="388" height="36" rx="6" fill="#fff" stroke="#6a1b9a" stroke-width="2.5"/>
+<text x="800.0" y="691" font-size="13" text-anchor="middle" font-weight="bold" fill="#6a1b9a">STM32 + W5500</text>
+<rect x="606" y="712" width="388" height="36" rx="6" fill="#fff" stroke="#6a1b9a" stroke-width="2.5"/>
+<text x="800.0" y="735" font-size="13" text-anchor="middle" font-weight="bold" fill="#6a1b9a">4-digit 7-segment</text>
+<rect x="606" y="756" width="388" height="36" rx="6" fill="#fff" stroke="#6a1b9a" stroke-width="2.5"/>
+<text x="800.0" y="779" font-size="13" text-anchor="middle" font-weight="bold" fill="#6a1b9a">GET /calling_units every 3 s</text>
+<text x="800.0" y="890" font-size="12" text-anchor="middle" font-weight="normal" fill="#455a64" font-style="italic">02-led-display</text>
+<rect x="1110" y="620" width="420" height="250" rx="12" fill="#e0f7fa" stroke="#00838f" stroke-width="3.5"/>
+<rect x="1110" y="620" width="420" height="34" rx="12" fill="#00838f"/><rect x="1110" y="640" width="420" height="14" fill="#00838f"/>
+<text x="1320.0" y="643" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff">DOOR DISPLAY · cu1 · .220</text>
+<rect x="1126" y="668" width="388" height="36" rx="6" fill="#fff" stroke="#00838f" stroke-width="2.5"/>
+<text x="1320.0" y="691" font-size="13" text-anchor="middle" font-weight="bold" fill="#00838f">UNO + W5500 → display UNO</text>
+<rect x="1126" y="712" width="388" height="36" rx="6" fill="#fff" stroke="#00838f" stroke-width="2.5"/>
+<text x="1320.0" y="735" font-size="13" text-anchor="middle" font-weight="bold" fill="#00838f">token on serial 9600</text>
+<rect x="1126" y="756" width="388" height="36" rx="6" fill="#fff" stroke="#00838f" stroke-width="2.5"/>
+<text x="1320.0" y="779" font-size="13" text-anchor="middle" font-weight="bold" fill="#00838f">GET /calling_units every 2 s</text>
+<text x="1320.0" y="890" font-size="12" text-anchor="middle" font-weight="normal" fill="#455a64" font-style="italic">03-door-display</text>
+<polyline points="800,510 800,560 280,560 280,620" fill="none" stroke="#1e5bff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="280,620 273,608 287,608" fill="#1e5bff"/>
+<polyline points="800,510 800,560 800,560 800,620" fill="none" stroke="#1e5bff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="800,620 793,608 807,608" fill="#1e5bff"/>
+<polyline points="800,510 800,560 1320,560 1320,620" fill="none" stroke="#1e5bff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1320,620 1313,608 1327,608" fill="#1e5bff"/>
+<text x="900" y="548" font-size="13" text-anchor="middle" font-weight="bold" fill="#1e5bff">Ethernet (RJ45)</text>
+<rect x="56" y="919" width="812.1999999999999" height="46" rx="8" fill="#fafafa" stroke="#37474f" stroke-width="2.5"/>
+<text x="70" y="945" font-size="13" text-anchor="start" font-weight="normal" fill="#263238">For every extra counter: copy the three units, set DEVICE_NAME = cu2, cu3 …, and give each device its own IP and MAC.</text>
+</svg>

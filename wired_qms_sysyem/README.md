@@ -8,6 +8,8 @@ A wired Queue Management System. Calling units and token displays connect over E
 [UNO door display (network)] ─────────┘
 ```
 
+**Circuit diagrams:** [circuit/](circuit/): overview, calling unit, LED display and door display.
+
 ## Folders
 
 | Folder | Board | Role |
