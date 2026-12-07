@@ -384,32 +384,33 @@ def seg_display(r, x, y, ndig, ref="DS1", title="7-segment display board", extra
 
 
 def wired_led_display(r):
-    r.frame("WIRED QMS — 4-DIGIT LED TOKEN DISPLAY (STM32 + W5500)", "wire_led_display  ·  shows previous_token of its DEVICE_NAME",
-            0, 0, "")
+    r.W, r.H = 1780, 1520
+    r.frame("WIRED QMS — 4-DIGIT LED TOKEN DISPLAY (STM32 + W5500 → drivers → 4 digits)",
+            "wire_led_display  ·  shows previous_token of its DEVICE_NAME", 0, 0, "")
     L = [P("PB12", "SEG A"), P("PB13", "SEG B"), P("PB14", "SEG C"), P("PB15", "SEG D"), P("PA8", "SEG E"),
          P("PA11", "SEG F"), P("PA12", "SEG G"), P("PA0", "DIGIT 1"), P("PA15", "DIGIT 2"), P("PB3", "DIGIT 3"),
          P("PB4", "DIGIT 4"), None, ("24", "3V3"), ("23", "GND")]
     R = [P("PA5", "SPI1 SCK"), P("PA6", "SPI1 MISO"), P("PA7", "SPI1 MOSI"), P("PA4", "W5500 CS"), P("PB0", "W5500 RST")]
-    s = stm(r, 700, 180, L, R)
-    d = seg_display(r, 300, 180, 4, extra="digit HIGH = on")
-    for c in "ABCDEFG":
-        src = [p for p in s if p.endswith(f"SEG {c}")][0]
-        con(r, f"SEG {c}", src, "seg", d, s)
-    for i in range(1, 5):
-        src = [p for p in s if p.endswith(f"DIGIT {i}")][0]
-        con(r, f"DIGIT {i}", src, "dig", d, s)
+    s = r.sym(1030, 160, 270, "U1", "STM32F103C8T6 (Blue Pill)", L, R, "mcu", pitch=80,
+              extra="LQFP48 pin numbers · ST-Link (SWD)")
     pw(r, s, "3V3", "+3V3"); pw(r, s, "GND", "GND")
-    w = w5500(r, 1230, 180)
-    for a, b in (("PA5 · SPI1 SCK", "SCK"), ("PA6 · SPI1 MISO", "MISO"), ("PA7 · SPI1 MOSI", "MOSI"), ("PA4 · W5500 CS", "CS"),
-                 ("PB0 · W5500 RST", "RST")):
-        con(r, a, b, "eth", s, w)
+    segK = [f"{p} · SEG {c}" for p, c in zip(("PB12", "PB13", "PB14", "PB15", "PA8", "PA11", "PA12"), "ABCDEFG")]
+    digK = [f"{p} · DIGIT {i+1}" for i, p in enumerate(("PA0", "PA15", "PB3", "PB4"))]
+    seg_dig_drivers(r, s, segK, digK, "7-segment display (4 digits)", "digit HIGH = on")
+    w = r.sym(1480, 160, 170, "U3", "W5500 Ethernet module", [("", "SCK"), ("", "MISO"), ("", "MOSI"), ("", "CS"), ("", "RST")],
+              [("", "3V3"), ("", "GND"), ("", "INT")], "lora", nums=False, pitch=80, extra="RJ45 → LAN switch")
+    for a_, b_ in (("PA5 · SPI1 SCK", "SCK"), ("PA6 · SPI1 MISO", "MISO"), ("PA7 · SPI1 MOSI", "MOSI"), ("PA4 · W5500 CS", "CS"),
+                   ("PB0 · W5500 RST", "RST")):
+        con(r, a_, b_, "eth", s, w)
+    pw(r, w, "3V3", "+3V3", 30); pw(r, w, "GND", "GND", 30); r.nc(*w["INT"])
     legend_notes(r, [
         "Every 3 s: GET /calling_units, finds its DEVICE_NAME, shows that counter's previous_token (leading zeros hidden).",
         "Power-up shows 0000; the first token read is the starting point; the display changes only on a NEW call.",
         "Network: server 192.168.0.180:8001 · display 192.168.0.230, MAC DE:AD:BE:EF:70:01 (unique per display).",
-        "Multiplexed: segments A–G shared, DIGIT 1–4 selected one at a time (HIGH = on).",
-        "Large LED digits need driver transistors / ULN2803 on the display board. Power supply not shown.",
-    ], [("Power", "pwr"), ("GND", "gnd"), ("Segments", "seg"), ("Digits", "dig"), ("Ethernet SPI", "eth")], y=760)
+        "Segments ×7: pin → 4.7k pull-up to 3.3 V → 10k → BC547, collector → 1k → segment (pin HIGH = on).",
+        "Digits ×4: pin → ULN2803 → 4.7k → BC557, emitter +12 V, collector → digit anode (pin HIGH = on).",
+        "ULN2803 COM → +12 V; IN5–IN8 unused. Join 12 V GND with the Blue Pill GND. Supplies not drawn.",
+    ], [("Power", "pwr"), ("GND", "gnd"), ("Segments", "seg"), ("Digits", "dig"), ("Ethernet SPI", "eth")], y=r.H-230)
 
 
 UNO_R = [("D0", "D0/RX"), ("D1", "D1/TX"), ("D2", "D2"), ("D3", "D3"), ("D4", "D4"), ("D5", "D5"), ("D6", "D6"),
@@ -564,35 +565,23 @@ def gnd_s(r, x, y):              # compact ground
         r.a(f'<line x1="{x-hw}" y1="{y+6+k*5}" x2="{x+hw}" y2="{y+6+k*5}" stroke="{c}" stroke-width="3"/>')
 
 
-def led_display_unit(r):
-    r.W, r.H = 1960, 1960
-    r.frame("LED QMS — TOKEN DISPLAY (ESP8266 Wi-Fi  ⇄  STM32 central_wifi → drivers → 8 digits)",
-            "1_Main_Display_ESP (.200) or 2_Parallel_Display_ESP (.201)  +  New Dis STM 18-12-25/central_wifi", 0, 0, "")
-    PT = 80
-    L = [P("PB12", "SEG A"), P("PB13", "SEG B"), P("PB14", "SEG C"), P("PB15", "SEG D"), P("PA8", "SEG E"),
-         P("PA11", "SEG F"), P("PA12", "SEG G"), P("PA0", "DIGIT 1"), P("PA15", "DIGIT 2"), P("PB3", "DIGIT 3"),
-         P("PB4", "DIGIT 4"), P("PB6", "DIGIT 5"), P("PB7", "DIGIT 6"), P("PB1", "DIGIT 7"), P("PC13", "DIGIT 8"),
-         None, ("24", "3V3"), ("23", "GND")]
-    R = [P("PC14", "SoftSerial RX"), P("PC15", "SoftSerial TX"), None, P("PA9", "USART1 TX"), P("PA10", "USART1 RX")]
-    s = r.sym(1030, 160, 270, "U1", "STM32F103C8T6 (Blue Pill)", L, R, "mcu", pitch=PT,
-              extra="TIM2 1 kHz multiplex · LQFP48 pin numbers")
-    pw(r, s, "3V3", "+3V3"); pw(r, s, "GND", "GND")
-
+def seg_dig_drivers(r, s, segK, digK, title, sub):
+    """Common-anode 12 V display on the left; BC547 segment drivers and ULN2803 → BC557 digit drivers
+    between it and the STM32 (STM32 at x=1030, left pins end at x=1000, pitch 80)."""
+    segY = [s[k][1] for k in segK]
+    digY = [s[k][1] for k in digK]
     # ---------------- display (common anode, 12 V digits) ----------------
-    segY = [s[f"{p} · SEG {c}"][1] for p, c in zip(("PB12", "PB13", "PB14", "PB15", "PA8", "PA11", "PA12"), "ABCDEFG")]
-    digPins = ("PA0", "PA15", "PB3", "PB4", "PB6", "PB7", "PB1", "PC13")
-    digY = [s[f"{p} · DIGIT {i+1}"][1] for i, p in enumerate(digPins)]
     DX1, DX2 = 40, 280
     DY1, DY2 = segY[0] - 30 - 70, digY[-1] + 30 + 50
     c, f = CLS["conn"], TINT["conn"]
     r.a(f'<rect x="{DX1}" y="{DY1-26}" width="{DX2-DX1}" height="{DY2-DY1+26}" rx="10" fill="{f}" stroke="{c}" stroke-width="3.5"/>')
     r.a(f'<path d="M{DX1+1.75},{DY1+6} V{DY1-16} Q{DX1+1.75},{DY1-24.25} {DX1+10},{DY1-24.25} H{DX2-10} '
         f'Q{DX2-1.75},{DY1-24.25} {DX2-1.75},{DY1-16} V{DY1+6} Z" fill="{c}"/>')
-    r.t((DX1+DX2)/2, DY1-5, "7-segment display (2 × 4)", 14, "middle", "bold", "#fff")
+    r.t((DX1+DX2)/2, DY1-5, title, 14, "middle", "bold", "#fff")
     r.t(DX1+14, DY1+26, "common anode · 12 V digits", 12, c="#455a64", italic=True)
     r.t(DX2, DY2+18, "DS1", 12, "end", "bold", c)
-    r.t(DX1, DY2+18, "2 lines: counter + 3-digit token", 12, c="#455a64", italic=True)
-    for i in range(4):
+    r.t(DX1, DY2+18, sub, 12, c="#455a64", italic=True)
+    for i in range(min(4, len(digK))):
         gx, gy = DX1 + 22 + i * 26, DY1 + 44
         for (x1, y1, x2, y2) in ((4, 0, 16, 0), (18, 2, 18, 16), (18, 20, 18, 34), (4, 36, 16, 36), (2, 20, 2, 34),
                                  (2, 2, 2, 16), (4, 18, 16, 18)):
@@ -604,7 +593,7 @@ def led_display_unit(r):
 
     # ---------------- segment drivers: pin → 4.7k pull-up → 10k → BC547 → 1k → segment ----------------
     for i, (y, ch) in enumerate(zip(segY, "ABCDEFG")):
-        xs = s[[p for p in s if p.endswith(f"SEG {ch}")][0]][0]       # 1000
+        xs = s[segK[i]][0]
         r.wire([(xs, y), (930, y)], "seg")
         r.junction(965, y, "seg")
         res_v(r, 965, y, y - 46, f"R{1+i}", "4.7k")
@@ -633,7 +622,7 @@ def led_display_unit(r):
     r.wire([(UX1+40, UY2), (UX1+40, UY2+8)], "gnd"); gnd_s(r, UX1+40, UY2+8)
     for i, y in enumerate(digY):
         n = i + 1
-        xs = s[[p for p in s if p.endswith(f"DIGIT {n}")][0]][0]
+        xs = s[digK[i]][0]
         r.wire([(xs, y), (UX2, y)], "dig")
         r.t(UX2-6, y+4, f"IN{n}", 10, "end", "bold", NET["dig"]); r.t(UX2+6, y-6, str(n), 9, "start", "bold", "#78909c")
         r.t(UX1+6, y+4, f"OUT{n}", 10, "start", "bold", NET["dig"]); r.t(UX1-6, y-6, str(19-n), 9, "end", "bold", "#78909c")
@@ -645,6 +634,26 @@ def led_display_unit(r):
         yd = y + 30
         r.wire([(732, y + 22), (732, yd), (DX2 + 30, yd)], "dig")
         dpin(yd, f"DIGIT {n}")
+
+
+
+def led_display_unit(r):
+    r.W, r.H = 1960, 1960
+    r.frame("LED QMS — TOKEN DISPLAY (ESP8266 Wi-Fi  ⇄  STM32 central_wifi → drivers → 8 digits)",
+            "1_Main_Display_ESP (.200) or 2_Parallel_Display_ESP (.201)  +  New Dis STM 18-12-25/central_wifi", 0, 0, "")
+    PT = 80
+    L = [P("PB12", "SEG A"), P("PB13", "SEG B"), P("PB14", "SEG C"), P("PB15", "SEG D"), P("PA8", "SEG E"),
+         P("PA11", "SEG F"), P("PA12", "SEG G"), P("PA0", "DIGIT 1"), P("PA15", "DIGIT 2"), P("PB3", "DIGIT 3"),
+         P("PB4", "DIGIT 4"), P("PB6", "DIGIT 5"), P("PB7", "DIGIT 6"), P("PB1", "DIGIT 7"), P("PC13", "DIGIT 8"),
+         None, ("24", "3V3"), ("23", "GND")]
+    R = [P("PC14", "SoftSerial RX"), P("PC15", "SoftSerial TX"), None, P("PA9", "USART1 TX"), P("PA10", "USART1 RX")]
+    s = r.sym(1030, 160, 270, "U1", "STM32F103C8T6 (Blue Pill)", L, R, "mcu", pitch=PT,
+              extra="TIM2 1 kHz multiplex · LQFP48 pin numbers")
+    pw(r, s, "3V3", "+3V3"); pw(r, s, "GND", "GND")
+
+    segK = [f"{p} · SEG {c}" for p, c in zip(("PB12", "PB13", "PB14", "PB15", "PA8", "PA11", "PA12"), "ABCDEFG")]
+    digK = [f"{p} · DIGIT {i+1}" for i, p in enumerate(("PA0", "PA15", "PB3", "PB4", "PB6", "PB7", "PB1", "PC13"))]
+    seg_dig_drivers(r, s, segK, digK, "7-segment display (2 × 4)", "2 lines: counter + 3-digit token")
 
     # ---------------- ESP8266 ----------------
     e = r.sym(1580, 160, 210, "U2", "ESP8266 display (Wi-Fi)", [("", "TX0 / GPIO1"), ("", "RX0 / GPIO3")],
